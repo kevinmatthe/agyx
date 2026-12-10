@@ -63,7 +63,7 @@ The project test runner and this report provide local evidence independently.
 ## Sources and missing evidence
 
 - Current user task supplies the previous local result: agy 1.5.27, executable
-  `/home/heyuheng.kevinmatt/.local/bin/agy`, official ACP options `--login`,
+  `$HOME/.local/bin/agy`, official ACP options `--login`,
   `--gemini-dir`, `--app-data-dir`. The executable was not run this round.
 - Persona `todo_decisions {}` preserved the original investigation brief; its
   initial result showed no recorded decisions and an empty workspace.
