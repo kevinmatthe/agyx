@@ -189,11 +189,10 @@ No installed agy is executed and no real auth directory is inspected.
 See [VERIFICATION.md](VERIFICATION.md) for the actual results and limits.
 The bundled GitHub Actions workflow runs the same credential-free suite on
 Python 3.9, 3.11 and 3.13. It installs no Google client and needs no secrets.
-These hosted runs are pending until the repository is published; their presence
-is not a claim that GitHub CI has already passed.
+See the repository's Actions tab for hosted run results.
 
 ## Publishing and license
 
-MIT; see [LICENSE](LICENSE). The initial delivery is a local Git repository.
-No remote, push or release is created until the user confirms GitHub repository
-name and public/private visibility. There is no delivery PR yet.
+MIT; see [LICENSE](LICENSE). Published with the user's approval at
+<https://github.com/kevinmatthe/agyx>, with `main` as the default branch.
+No tagged release or delivery PR has been created.

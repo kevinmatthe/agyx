@@ -15,7 +15,7 @@ No deployment and no real Google login were performed.
 | Unit and credential-free integration tests | Met | `python3 tools/check.py`: 24 tests, all passed, exit 0. Only temporary fake agy executed. |
 | No default auth directory access | Met for tested wrapper/fake paths | Python audit hooks plus stat/lstat guards; synthetic ambient `.gemini` remains absent. Does not prove an unexecuted real client's behavior. |
 | README installation/usage/security/OAuth limits | Met | `README.md`; standalone install and optional pip; ACP-only restriction and all limits explicit |
-| GitHub publish after name/visibility confirmation | Not met; awaiting user | User explicitly instructed no remote/push/release before confirmation. No PR, issue, remote URL or GitHub CI evidence exists. |
+| GitHub publish after name/visibility confirmation | Met | User confirmed public `agyx`; published at https://github.com/kevinmatthe/agyx with default branch `main`. No tagged release or PR. |
 | Ordinary TUI support | Removed from this release | `run --mode tui` fails before store creation, covered by tests; no verified isolation contract |
 
 ## Test scope and defect analysis
@@ -71,8 +71,24 @@ The project test runner and this report provide local evidence independently.
   public-document compatibility claim is made.
 - No real token, browser cookie, scope or email was read, copied or printed.
 - No external issue/PR exists. GitHub release, actual OAuth authentication,
-  real-client filesystem tracing, build-on-GitHub and cross-version validation
-  are absent. Publication awaits the user's repository name and visibility.
+  real-client filesystem tracing are absent. Publication was subsequently
+  authorized and completed; see the publication update below.
+
+## Publication update
+
+User confirmed repository name `agyx` and public visibility. Repository:
+https://github.com/kevinmatthe/agyx . GitHub detects MIT License; default branch
+is `main`. Unauthenticated repository HTML and raw README returned HTTP 200.
+Unauthenticated API hit its rate limit (403); authenticated API confirmed public
+visibility and matching local/remote commit. All reachable commit contents were
+scanned for credential/email patterns with no findings; only synthetic fixtures
+are included. Git author metadata uses a generic project noreply address.
+
+Final pre-publication local run: 24/24 tests passed in 1.802s. First hosted run
+https://github.com/kevinmatthe/agyx/actions/runs/48493119157 passed Python 3.11
+and 3.13; Python 3.9 setup failed because Ubuntu 26.04 did not provide it.
+The workflow now pins Ubuntu 22.04 to preserve Python 3.9 coverage. Hosted
+results must be checked for the new commit; no real agy or credentials are used.
 
 ## Recovery
 
