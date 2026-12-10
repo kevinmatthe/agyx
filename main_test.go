@@ -24,6 +24,11 @@ func fixture(t *testing.T) (string, string) {
 	}
 	t.Setenv("HOME", home)
 	t.Setenv("GEMINI_API_KEY", "synthetic-secret")
+	t.Setenv("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "0")
+	t.Setenv("ANTIGRAVITY_GEMINI_DIR", "/synthetic/ambient")
+	t.Setenv("ANTIGRAVITY_APP_DATA_DIR", "/synthetic/ambient-app")
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "synthetic-keychain-bus")
+	t.Setenv("SSH_AUTH_SOCK", "/synthetic/keychain-agent")
 	t.Setenv("GOOGLE_APPLICATION_CREDENTIALS", "synthetic-location")
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "ambient-data"))
 	return filepath.Join(base, "store"), base
@@ -53,7 +58,13 @@ func fake(t *testing.T, base string) string {
 	t.Helper()
 	path := filepath.Join(base, "fake-agy")
 	script := `#!/bin/sh
+# Capability fixtures: forceFileFromEnv NewCompositeTokenStorage
 set -eu
+[ "$AGY_CLI_FORCE_FILE_TOKEN_STORAGE" = 1 ]
+[ "$ANTIGRAVITY_GEMINI_DIR" = "$HOME/.gemini" ]
+[ "$ANTIGRAVITY_APP_DATA_DIR" = "$XDG_DATA_HOME/app" ]
+[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]
+[ -z "${SSH_AUTH_SOCK:-}" ]
 [ "$1" = acp ]
 [ "$2" = --gemini-dir ]
 [ "$3" = "$HOME/.gemini" ]
@@ -322,5 +333,54 @@ func TestCLIProcess(t *testing.T) {
 			t.Fatal("lock never released")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestVerifyFileBackend(t *testing.T) {
+	for _, scenario := range []string{"unsupported", "partial", "supported", "split-chunk"} {
+		t.Run(scenario, func(t *testing.T) {
+			root, base := fixture(t)
+			p := filepath.Join(base, "candidate")
+			content := "#!/bin/sh\nexit 0\n"
+			markers := "AGY_CLI_FORCE_FILE_TOKEN_STORAGE forceFileFromEnv NewCompositeTokenStorage ANTIGRAVITY_GEMINI_DIR ANTIGRAVITY_APP_DATA_DIR"
+			switch scenario {
+			case "partial":
+				content += "# AGY_CLI_FORCE_FILE_TOKEN_STORAGE\n"
+			case "supported":
+				content += "# " + markers + "\n"
+			case "split-chunk":
+				content += strings.Repeat(" ", 65536-len(content)-12) + markers
+			}
+			if e := os.WriteFile(p, []byte(content), 0700); e != nil {
+				t.Fatal(e)
+			}
+			e := verifyFileBackend(p)
+			supported := scenario == "supported" || scenario == "split-chunk"
+			if (e == nil) != supported {
+				t.Fatal(scenario, e)
+			}
+			if !supported {
+				if call(t, root, "add", "alpha") != 0 {
+					t.Fatal("setup")
+				}
+				before, _ := os.ReadFile(filepath.Join(root, "state.json"))
+				var out, err bytes.Buffer
+				code := cli([]string{"--root", root, "--agy", p, "reauth", "alpha"}, &out, &err)
+				if code != 2 || !strings.Contains(err.String(), "no Keychain fallback") {
+					t.Fatal(code, err.String())
+				}
+				after, _ := os.ReadFile(filepath.Join(root, "state.json"))
+				if !bytes.Equal(before, after) {
+					t.Fatal("unsupported backend changed state")
+				}
+				entries, e := os.ReadDir(filepath.Join(root, "alpha"))
+				if e != nil || len(entries) != 1 {
+					t.Fatal("unsupported backend created staging", e)
+				}
+			}
+		})
+	}
+	if verifyFileBackend("/synthetic/nonexistent") == nil {
+		t.Fatal("missing accepted")
 	}
 }

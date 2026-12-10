@@ -18,7 +18,45 @@ import (
 	"syscall"
 )
 
-const version = "0.2.0"
+const version = "0.2.1"
+
+const fileBackendKey = "AGY_CLI_FORCE_FILE_TOKEN_STORAGE"
+
+var errBackendUnsupported = errors.New("agy file-token backend cannot be verified; use an official agy build with AGY_CLI_FORCE_FILE_TOKEN_STORAGE support (investigated: 1.5.27); no Keychain fallback")
+
+// Read only the executable, never execute a capability probe or inspect auth data.
+// These markers are a compatibility guard, not proof of a trusted binary's identity.
+func verifyFileBackend(binary string) error {
+	f, err := os.Open(binary)
+	if err != nil {
+		return errBackendUnsupported
+	}
+	defer f.Close()
+	markers := []string{fileBackendKey, "forceFileFromEnv", "NewCompositeTokenStorage", "ANTIGRAVITY_GEMINI_DIR", "ANTIGRAVITY_APP_DATA_DIR"}
+	found := make([]bool, len(markers))
+	buffer := make([]byte, 64*1024)
+	tail := ""
+	for {
+		n, readErr := f.Read(buffer)
+		block := tail + string(buffer[:n])
+		all := true
+		for i, marker := range markers {
+			found[i] = found[i] || strings.Contains(block, marker)
+			all = all && found[i]
+		}
+		if all {
+			return nil
+		}
+		if readErr != nil {
+			return errBackendUnsupported
+		}
+		if len(block) > 128 {
+			tail = block[len(block)-128:]
+		} else {
+			tail = block
+		}
+	}
+}
 
 var aliasRE = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 var generationRE = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -372,6 +410,9 @@ func (s *Store) run(n, binary string, login bool) (int, error) {
 	if e != nil {
 		return 2, e
 	}
+	if e = verifyFileBackend(bin); e != nil {
+		return 2, e
+	}
 	parent := filepath.Join(s.root, n)
 	lock, e := acquire(filepath.Join(parent, ".lock"))
 	if e != nil {
@@ -396,6 +437,9 @@ func (s *Store) run(n, binary string, login bool) (int, error) {
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = filepath.Join(base, "work")
 	cmd.Env = []string{"HOME=" + filepath.Join(base, "home"), "PATH=" + os.Getenv("PATH"), "TMPDIR=" + filepath.Join(base, "tmp")}
+	cmd.Env = append(cmd.Env, fileBackendKey+"=1",
+		"ANTIGRAVITY_GEMINI_DIR="+filepath.Join(base, "home/.gemini"),
+		"ANTIGRAVITY_APP_DATA_DIR="+filepath.Join(base, "data/app"))
 	for k, v := range map[string]string{"XDG_DATA_HOME": "data", "XDG_STATE_HOME": "data", "XDG_CONFIG_HOME": "config", "XDG_CACHE_HOME": "cache", "XDG_RUNTIME_DIR": "runtime"} {
 		cmd.Env = append(cmd.Env, k+"="+filepath.Join(base, v))
 	}
@@ -534,6 +578,10 @@ func cli(args []string, out, errout io.Writer) int {
 		e = enc.Encode(s.state)
 	}
 	if e != nil {
+		if errors.Is(e, errBackendUnsupported) {
+			fmt.Fprintln(errout, "agyx: "+errBackendUnsupported.Error())
+			return 2
+		}
 		fmt.Fprintln(errout, "agyx: operation failed safely; inspect private state before retrying")
 		return 2
 	}

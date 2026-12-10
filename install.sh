@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-VERSION=v0.2.0
+VERSION=v0.2.1
 REPO=kevinmatthe/agyx
 fail() { echo "agyx install: $*" >&2; exit 1; }
 case "$(uname -s)" in Linux) platform=linux ;; Darwin) platform=darwin ;; *) fail 'Linux or macOS required' ;; esac

@@ -20,7 +20,7 @@ func TestInstaller(t *testing.T) {
 			os.Mkdir(assets, 0700)
 			stage := filepath.Join(base, "stage")
 			os.Mkdir(stage, 0700)
-			write(t, filepath.Join(stage, "agyx"), "#!/bin/sh\necho 0.2.0\n")
+			write(t, filepath.Join(stage, "agyx"), "#!/bin/sh\necho 0.2.1\n")
 			os.Chmod(filepath.Join(stage, "agyx"), 0755)
 			arch := "amd64"
 			out, e := exec.Command("uname", "-m").Output()
@@ -38,7 +38,7 @@ func TestInstaller(t *testing.T) {
 			if strings.TrimSpace(string(out)) == "Darwin" {
 				platform = "darwin"
 			}
-			asset := "agyx_0.2.0_" + platform + "_" + arch + ".tar.gz"
+			asset := "agyx_0.2.1_" + platform + "_" + arch + ".tar.gz"
 			archive := filepath.Join(assets, asset)
 			if scenario == "unexpected-archive" {
 				write(t, filepath.Join(stage, "extra"), "extra")
@@ -67,7 +67,7 @@ func TestInstaller(t *testing.T) {
 set -eu
 url=; dest=
 while [ "$#" -gt 0 ]; do
- case "$1" in https://github.com/kevinmatthe/agyx/releases/download/v0.2.0/*) url=$1 ;; -o) shift; dest=$1 ;; esac
+ case "$1" in https://github.com/kevinmatthe/agyx/releases/download/v0.2.1/*) url=$1 ;; -o) shift; dest=$1 ;; esac
  shift
 done
 [ -n "$url" ] && [ -n "$dest" ]
@@ -92,7 +92,7 @@ cp "$TEST_ASSETS/${url##*/}" "$dest"
 			}
 			if success {
 				b, e := os.ReadFile(filepath.Join(binDir, "agyx"))
-				if e != nil || !strings.Contains(string(b), "0.2.0") {
+				if e != nil || !strings.Contains(string(b), "0.2.1") {
 					t.Fatal("installation")
 				}
 			}

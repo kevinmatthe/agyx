@@ -11,16 +11,16 @@ benefits. Ordinary TUI isolation is unverified and explicitly refused.
 
 ## Install
 
-Install the fixed **v0.2.0** release into `$HOME/.local/bin`:
+Install the fixed **v0.2.1** release into `$HOME/.local/bin`:
 
 ```sh
-curl -fsSL https://github.com/kevinmatthe/agyx/releases/download/v0.2.0/install.sh | sh
+curl -fsSL https://github.com/kevinmatthe/agyx/releases/download/v0.2.1/install.sh | sh
 ```
 
 Or inspect before execution:
 
 ```sh
-curl -fsSL https://github.com/kevinmatthe/agyx/releases/download/v0.2.0/install.sh -o install.sh
+curl -fsSL https://github.com/kevinmatthe/agyx/releases/download/v0.2.1/install.sh -o install.sh
 sh install.sh
 ```
 
@@ -154,3 +154,25 @@ on Linux/macOS and builds CGO-free linux/darwin amd64/arm64 archives. See Action
 for actual hosted outcomes and [VERIFICATION.md](VERIFICATION.md) for evidence.
 
 Public repository: https://github.com/kevinmatthe/agyx . MIT: [LICENSE](LICENSE).
+
+## macOS Keychain fix in v0.2.1
+
+v0.2.0 could ask for an unavailable login Keychain under the private HOME.
+v0.2.1 keeps HOME private and explicitly sets
+`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` for every Linux/macOS child. The supported
+client's primary CLI token backend uses files instead of the system Keychain.
+`ANTIGRAVITY_GEMINI_DIR` and `ANTIGRAVITY_APP_DATA_DIR` are explicitly set to the
+same Profile paths as the official ACP flags. No fake DBUS or real-HOME fallback.
+
+Before launching, agyx checks the actual executable for known backend markers.
+Unknown/missing-support builds are refused with a file-backend diagnostic; use
+an official client with this support (statically investigated: 1.5.27), and point
+`--agy` directly at its binary. This guard cannot prove future semantics or binary
+identity. [Static evidence and exact values](docs/file-token-backend.md).
+
+Tokens are plaintext files protected by 0700/0600. Same-UID/root access remains
+possible. No credentials are copied from Keychain; if prior login failed, run
+`agyx reauth <alias>` to let **official agy** perform first OAuth consent/login.
+The patch's real macOS OAuth flow has not been exercised. Separate plugin
+credential stores and complete keychain/scope/session behavior remain outside
+this verification; report any remaining prompt without sharing secrets.

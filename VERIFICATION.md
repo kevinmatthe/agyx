@@ -31,3 +31,15 @@ checksums.txt and install.sh. Installer fixed to v0.2.0, HTTPS, no sudo/OAuth.
 Actual local tests, CI, Release asset checks and installation results are supplied
 in the delivery evidence report after publication. Presence of workflow/build
 scripts alone does not establish CI or Release success.
+
+## v0.2.1 primary-token Keychain fix
+
+Read-only static disassembly established the precise force-file switch and its
+connection to CLI composite storage; see docs/file-token-backend.md. No real agy,
+OAuth/logout or credentials executed/read. Both OS children inject `=1` and
+matching Gemini/App data variables, never ambient HOME/DBUS/SSH agent values.
+Fake agy asserts this in all flows; unsupported/partial/missing executables fail
+before staging and keep the old state. Cross-buffer marker detection is tested.
+First local regression run: go test -race -count=1 ./... and go vet ./... passed.
+Real Mac login remains untested; primary backend static evidence is not a full
+claim about all plugin keychains. v0.2.0 is preserved; v0.2.1 uses new assets.
