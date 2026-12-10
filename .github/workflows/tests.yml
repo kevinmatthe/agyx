@@ -1,27 +1,41 @@
-name: Credential-free tests
-
+name: Go tests and binaries
 on:
   push:
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   test:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.9', '3.11', '3.13']
+        os: [ubuntu-22.04, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-go@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Run unit and fake-agent integration tests in temporary HOME
-        run: python tools/check.py
+          go-version: '1.24.x'
+          cache: false
+      - run: go test -race -count=1 ./...
+      - run: go vet ./...
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - run: sh scripts/build-release.sh "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-binaries
+          path: ${{ runner.temp }}/release/*
