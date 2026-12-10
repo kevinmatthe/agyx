@@ -187,6 +187,10 @@ failures. Audit hooks and stat/lstat guards reject ambient default auth access.
 No installed agy is executed and no real auth directory is inspected.
 
 See [VERIFICATION.md](VERIFICATION.md) for the actual results and limits.
+The bundled GitHub Actions workflow runs the same credential-free suite on
+Python 3.9, 3.11 and 3.13. It installs no Google client and needs no secrets.
+These hosted runs are pending until the repository is published; their presence
+is not a claim that GitHub CI has already passed.
 
 ## Publishing and license
 

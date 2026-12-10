@@ -8,7 +8,7 @@ No deployment and no real Google login were performed.
 | Criterion | Result | Evidence and limit |
 | --- | --- | --- |
 | Add/list/select/run/status/rollback/reauth | Met for ACP | `agyx.py`, `tests/test_agyx.py`; both direct function and subprocess CLI tests |
-| Isolated authentication/scope/cache/session storage | Met for wrapper paths; official-client behavior unverified | Separate HOME, Gemini, App data, CLI data, all XDG, TMPDIR and cwd. Synthetic per-profile markers validated. Scope/token contents never inspected. Keychain/browser/backend isolation not established. |
+| Isolated authentication/scope/cache/session storage | Partially verified; not established end-to-end | Separate HOME, Gemini, App data, CLI data, all XDG, TMPDIR and cwd. Synthetic per-profile markers validated. Scope/token contents never inspected. Real-client keychain/browser/backend isolation not established; no full isolation claim. |
 | No account benefit aggregation | Met | Single process per store, explicit alias selection; no quota lookup, pooling, auto-rotation or sharing implementation |
 | Permissions/locks/atomic update/failure rollback | Met under documented local threat model | UID and 0700/0600, no symlink/hardlink, inherited global/account locks, fsync+replace, injected failure and child termination tests |
 | Log redaction | Met for agyx-owned errors | No persistent logs; corrupt state and exception details redacted. Official OAuth/ACP stdio is passed through; it is not claimed to be redacted. |
@@ -45,6 +45,14 @@ stores: 24/24 pass (1.721 seconds), exit 0. AST syntax validation and standalone
 `install -m 0755` smoke checks passed under temporary HOME with version/help,
 add/select/status commands; temporary default Gemini directory remained absent.
 `git diff --check` passed; `git remote -v` had no output.
+
+Continuation audit on 2026-12-10: Python 3.11.10, same command, 24/24 tests
+passed in 1.783 seconds, exit 0. The current worktree and stored decisions were
+read again. Added `.github/workflows/tests.yml` for Python 3.9/3.11/3.13 on
+Ubuntu; it invokes `tools/check.py`, installs no real agy, requires no credentials
+and gives Actions only read access. Hosted CI has not executed because no remote
+repository has been created. Local syntax/whitespace checks do not establish
+hosted matrix success. Repository name and visibility are still unconfirmed.
 
 Coverage gate skipped: no requested threshold/CI policy and no flux execution
 source. No coverage percentage is claimed. Skill preparation was run with a
